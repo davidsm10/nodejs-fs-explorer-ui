@@ -1,1 +1,3 @@
-// Reexport your entry components here
+import FileExplorer from "./components/Main.svelte";
+
+export default FileExplorer;
