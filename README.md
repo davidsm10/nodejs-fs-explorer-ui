@@ -2,6 +2,8 @@
 
 File Explorer Svelte component for the [NodeJS](https://nodejs.org) [filesystem](https://nodejs.org/docs/latest/api/fs.html) API for using in the browser, i.e. for browser libraries that implement the NodeJS FS API such as [zenfs](https://github.com/zen-fs/) and [memfs](https://github.com/streamich/memfs).
 
+For using without svelte use the https://www.npmjs.com/package/nodejs-fs-explorer-ui-bundle package
+
 ## Install
 
 ```sh
