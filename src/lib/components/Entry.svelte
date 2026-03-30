@@ -4,7 +4,7 @@
     FileIcon,
     FileSymlink,
     FolderIcon,
-    MoreVerticalIcon,
+    EllipsisVerticalIcon,
     TrashIcon,
   } from "@lucide/svelte";
   import { dirPath, editorOpened } from "../state.svelte";
@@ -139,7 +139,7 @@
   </button>
   {#if entry.isFile()}
     <button aria-label="More" onclick={openActions} use:actionsFloatingRef>
-      <MoreVerticalIcon />
+      <EllipsisVerticalIcon />
     </button>
   {/if}
 </div>
