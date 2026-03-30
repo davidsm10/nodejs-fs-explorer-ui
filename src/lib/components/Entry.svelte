@@ -78,7 +78,11 @@
 
   async function remove() {
     try {
-      await fs.promises.unlink(path);
+      if (entry.isFile()) {
+        await fs.promises.unlink(path);
+      } else if (entry.isDirectory()) {
+        await fs.promises.rm(path, { recursive: true });
+      }
     } catch (err) {
       console.log(err);
     }
@@ -97,10 +101,12 @@
   >
     <div class="container">
       <div class="buttons">
-        <button onclick={download}>
-          <DownloadIcon />
-          Download
-        </button>
+        {#if entry.isFile()}
+          <button onclick={download}>
+            <DownloadIcon />
+            Download
+          </button>
+        {/if}
         <button
           onclick={() => {
             showActions = false;
@@ -137,7 +143,7 @@
     {/if}
     {entry.name}
   </button>
-  {#if entry.isFile()}
+  {#if entry.isFile() || entry.isDirectory()}
     <button aria-label="More" onclick={openActions} use:actionsFloatingRef>
       <EllipsisVerticalIcon />
     </button>
