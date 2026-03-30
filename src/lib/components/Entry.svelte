@@ -6,12 +6,14 @@
     FolderIcon,
     MoreVerticalIcon,
     TrashIcon,
-    XIcon,
   } from "@lucide/svelte";
   import { dirPath, editorOpened } from "../state.svelte";
   import type { NodeJsFs } from "../types.ts";
   import type { Dirent } from "fs";
   import { resolve } from "path-unified/posix";
+  import { createFloatingActions } from "svelte-floating-ui";
+  import { offset, shift } from "svelte-floating-ui/dom";
+  import { tick } from "svelte";
 
   let {
     fs,
@@ -21,7 +23,32 @@
   // svelte-ignore state_referenced_locally
   let path = resolve(dirPath.path!, entry.name);
 
-  let actionsDialog: HTMLDialogElement;
+  // svelte-ignore non_reactive_update
+  let actionsDiv: HTMLDivElement;
+  let showActions = $state(false);
+  const [actionsFloatingRef, actionsFloatingContent] = createFloatingActions({
+    strategy: "absolute",
+    placement: "left-start",
+    middleware: [offset(6), shift()],
+  });
+  async function openActions() {
+    showActions = true;
+    await tick();
+    actionsDiv.focus();
+  }
+  function onActionsFocusout(
+    event: FocusEvent & {
+      currentTarget: EventTarget & HTMLDivElement;
+    },
+  ) {
+    if (
+      !event.relatedTarget ||
+      !event.currentTarget.contains(event.relatedTarget as HTMLElement)
+    ) {
+      showActions = false;
+    }
+  }
+
   let deleteDialog: HTMLDialogElement;
 
   function onclick() {
@@ -60,31 +87,33 @@
   }
 </script>
 
-<dialog class="actions" bind:this={actionsDialog}>
-  <div class="container">
-    <div class="header">
-      <b>{entry.name}</b>
-      <button aria-label="Close" onclick={() => actionsDialog.close()}>
-        <XIcon />
-      </button>
-    </div>
-    <div class="buttons">
-      <button onclick={download}>
-        <DownloadIcon />
-        Download
-      </button>
-      <button
-        onclick={() => {
-          actionsDialog.close();
-          deleteDialog.showModal();
-        }}
-      >
-        <TrashIcon />
-        Delete
-      </button>
+{#if showActions}
+  <div
+    class="actions"
+    bind:this={actionsDiv}
+    use:actionsFloatingContent
+    tabindex="-1"
+    onfocusout={onActionsFocusout}
+  >
+    <div class="container">
+      <div class="buttons">
+        <button onclick={download}>
+          <DownloadIcon />
+          Download
+        </button>
+        <button
+          onclick={() => {
+            showActions = false;
+            deleteDialog.showModal();
+          }}
+        >
+          <TrashIcon />
+          Delete
+        </button>
+      </div>
     </div>
   </div>
-</dialog>
+{/if}
 
 <dialog class="delete-dialog" bind:this={deleteDialog}>
   <div>
@@ -109,7 +138,7 @@
     {entry.name}
   </button>
   {#if entry.isFile()}
-    <button aria-label="More" onclick={() => actionsDialog.showModal()}>
+    <button aria-label="More" onclick={openActions} use:actionsFloatingRef>
       <MoreVerticalIcon />
     </button>
   {/if}
@@ -141,12 +170,7 @@
     flex-direction: column;
     gap: 5px;
   }
-  .actions .header {
-    display: flex;
-    gap: 5px;
-    justify-content: space-between;
-    align-items: center;
-  }
+
   .actions .buttons button {
     width: 100%;
   }

@@ -73,6 +73,7 @@
   },
   "dependencies": {
     "@lucide/svelte": "^0.577.0",
-    "path-unified": "^0.2.0"
+    "path-unified": "^0.2.0",
+    "svelte-floating-ui": "^1.6.2"
   }
 }
