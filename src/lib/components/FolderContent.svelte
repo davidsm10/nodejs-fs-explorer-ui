@@ -5,6 +5,7 @@
   import { dirPath } from "../state.svelte";
   import type { NodeJsFs } from "../types.ts";
   import type { Dirent } from "fs";
+  import { dirname, join } from "path-unified/posix";
 
   let {
     fs,
@@ -34,10 +35,67 @@
     if (!dir.endsWith("/")) dir += "/";
     try {
       await addFiles(fs, dir, files);
-      loadDirData();
     } catch (err) {
       console.log(err);
     }
+
+    const items = e.dataTransfer.items;
+    for (const item of items) {
+      const entry = item.webkitGetAsEntry();
+      if (!entry || !(entry instanceof FileSystemDirectoryEntry)) continue;
+      const dirContent = await readFileSystemDir(entry);
+      for (const fileEntry of dirContent) {
+        const path = join(dir, fileEntry.fullPath);
+        const file = await readFileSystemFile(fileEntry);
+        const uint8arr = new Uint8Array(await file.arrayBuffer());
+        try {
+          await fs.promises.mkdir(dirname(path), { recursive: true });
+          await fs.promises.writeFile(path, uint8arr);
+        } catch (err) {
+          console.log(err);
+        }
+      }
+    }
+
+    loadDirData();
+  }
+
+  async function readFileSystemDir(
+    dirEntry: FileSystemDirectoryEntry,
+  ): Promise<FileSystemFileEntry[]> {
+    const dirReader = dirEntry.createReader();
+    const entries = [];
+
+    while (true) {
+      const results = await new Promise<Array<FileSystemEntry>>(
+        (resolve, reject) => {
+          dirReader.readEntries(resolve, reject);
+        },
+      );
+
+      if (!results.length) {
+        break;
+      }
+
+      for (const entry of results) {
+        if (entry instanceof FileSystemDirectoryEntry) {
+          const dirContent = await readFileSystemDir(entry);
+          for (const entry of dirContent) {
+            entries.push(entry);
+          }
+        } else if (entry instanceof FileSystemFileEntry) {
+          entries.push(entry);
+        }
+      }
+    }
+
+    return entries;
+  }
+
+  async function readFileSystemFile(fileEntry: FileSystemFileEntry) {
+    return new Promise<File>((resolve, reject) => {
+      fileEntry.file(resolve, reject);
+    });
   }
 </script>
 
